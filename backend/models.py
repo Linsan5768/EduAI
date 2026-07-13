@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from typing import Optional
-
+from datetime_utils import utc_now_naive
 
 
 
@@ -36,7 +36,7 @@ class FileBlob(Base):
     size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
 
     first_original_filename: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive)
 
 
 class ImportSession(Base):
@@ -48,7 +48,7 @@ class ImportSession(Base):
     asset_count: Mapped[int] = mapped_column(Integer, default=0)
     skipped_count: Mapped[int] = mapped_column(Integer, default=0)
 
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive)
 
 
 class StagedImportAsset(Base):
@@ -97,7 +97,7 @@ class StagedImportAsset(Base):
     chosen_action: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
 
     status: Mapped[str] = mapped_column(String(50), default="staged")
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive)
 
 
 
@@ -133,7 +133,7 @@ class CourseMaterial(Base):
     replaced_material_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
     duplicate_group_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
 
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive)
 
     parse_status: Mapped[str] = mapped_column(
     String(50),
@@ -162,11 +162,11 @@ class Unit(Base):
 
     status: Mapped[str] = mapped_column(String(50), default="active")
 
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.utcnow,
-        onupdate=datetime.utcnow,
+        default=utc_now_naive,
+        onupdate=utc_now_naive,
     )
 
 
@@ -220,7 +220,7 @@ class ParseRun(Base):
 
     error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive)
 
 class ParseQualityReport(Base):
     __tablename__ = "parse_quality_reports"
@@ -238,4 +238,4 @@ class ParseQualityReport(Base):
     risk_reasons_json: Mapped[Optional[list]] = mapped_column(JSONB, nullable=True)
     report_json: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
 
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive)

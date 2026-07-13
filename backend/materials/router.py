@@ -1,5 +1,8 @@
 import uuid
-from datetime import datetime
+from datetime_utils import (
+    serialize_utc_datetime,
+    utc_now_naive,
+)
 
 from fastapi import (
     APIRouter,
@@ -33,10 +36,10 @@ def serialize_material(material: CourseMaterial):
         "blob_path": material.blob_path,
         "status": material.status,
         "version": material.version,
-        "created_at": material.created_at.isoformat() if material.created_at else None,
+        "created_at": serialize_utc_datetime(material.created_at),
         "parse_status": material.parse_status,
         "parse_error": material.parse_error,
-        "parsed_at": material.parsed_at.isoformat() if material.parsed_at else None,
+        "parsed_at": serialize_utc_datetime(material.parsed_at),
     }
 
 
@@ -206,7 +209,7 @@ async def parse_material(
         )
         current_material.parse_error = None
         current_material.parsed_at = (
-            datetime.utcnow()
+        utc_now_naive()
         )
 
         await db.commit()

@@ -403,6 +403,27 @@ function getBlockSearchText(block: DocumentBlock) {
     .toLowerCase();
 }
 
+function isNonEmptyString(value: string | null | undefined): value is string {
+  return typeof value === "string" && value.length > 0;
+}
+
+function blockMatchesSearch(block: DocumentBlock, rawQuery: string) {
+  const query = rawQuery.trim();
+  if (!query) return true;
+
+  if (query.startsWith("#/")) {
+    const canonicalRefs = [
+      block.provenance?.source_ref,
+      block.parent_ref,
+      ...(block.image?.caption_refs || []),
+    ].filter(isNonEmptyString);
+
+    return canonicalRefs.some((ref) => ref === query);
+  }
+
+  return getBlockSearchText(block).includes(query.toLowerCase());
+}
+
 function getCanonicalTableDimensions(cells: TableCell[], numRows?: number | null, numCols?: number | null) {
   const inferredRows = cells.reduce((max, cell) => {
     const start = cell.row_start ?? 0;
@@ -488,12 +509,12 @@ function CanonicalTable({ table }: { table: DocumentBlock["table"] }) {
 
 function CanonicalBlockCard({
   block,
-  pageBlocks,
+  contextPageBlocks,
   pageNumber,
   index,
 }: {
   block: DocumentBlock;
-  pageBlocks: DocumentBlock[];
+  contextPageBlocks: DocumentBlock[];
   pageNumber: number;
   index: number;
 }) {
@@ -506,7 +527,7 @@ function CanonicalBlockCard({
   const isTableBlock = Boolean(block.table?.cells?.length) || /table/i.test(block.block_type || "");
   const isImageBlock = Boolean(block.image) || /image|picture/i.test(block.block_type || "");
   const nestedChildren = sourceRef
-    ? pageBlocks.filter((candidate) => candidate.parent_ref === sourceRef)
+    ? contextPageBlocks.filter((candidate) => candidate.parent_ref === sourceRef)
     : [];
   const cardStyle =
     visualDepth > 0
@@ -735,9 +756,11 @@ function QualityReviewSummary({
 
 function ParseResultPanel({
   state,
+  contextRun,
   onSelectPage,
 }: {
   state: ParseResultState;
+  contextRun?: ParseRun;
   onSelectPage: (pageNumber: number) => void;
 }) {
   if (state.loading) return <div className="status compact-status">Loading parse result...</div>;
@@ -745,11 +768,15 @@ function ParseResultPanel({
   if (!state.run) return null;
 
   const pages = getPages(state.run.normalized_json);
+  const contextPages = getPages(contextRun?.normalized_json ?? state.run.normalized_json);
   const firstPage = pages[0]?.page_number ?? 1;
   const selectedPage =
     pages.find((page) => page.page_number === state.selectedPage) || pages[0] || null;
   const selectedPageNumber = selectedPage?.page_number ?? firstPage;
+  const contextSelectedPage =
+    contextPages.find((page) => page.page_number === selectedPageNumber) || null;
   const blocks = selectedPage?.blocks || [];
+  const contextPageBlocks = contextSelectedPage?.blocks || selectedPage?.blocks || [];
   const schemaVersion = state.run.schema_version ?? state.run.normalized_json?.schema_version;
   const normalizerVersion = state.run.normalizer_version ?? state.run.normalized_json?.normalizer_version;
 
@@ -828,7 +855,7 @@ function ParseResultPanel({
               {blocks.map((block: DocumentBlock, index) => (
                 <CanonicalBlockCard
                   block={block}
-                  pageBlocks={blocks}
+                  contextPageBlocks={contextPageBlocks}
                   pageNumber={selectedPageNumber}
                   index={index}
                   key={block.block_id || `${selectedPageNumber}-${index}`}
@@ -1938,11 +1965,10 @@ function ParseResultPage() {
   const filteredRun = useMemo(() => {
     if (!parseResult.run || !search.trim()) return parseResult.run;
 
-    const query = search.trim().toLowerCase();
     const pages = getPages(parseResult.run.normalized_json)
       .map((page) => ({
         ...page,
-        blocks: (page.blocks || []).filter((block) => getBlockSearchText(block).includes(query)),
+        blocks: (page.blocks || []).filter((block) => blockMatchesSearch(block, search)),
       }))
       .filter((page) => (page.blocks || []).length > 0);
 
@@ -1983,6 +2009,7 @@ function ParseResultPage() {
 
       <ParseResultPanel
         state={{ ...parseResult, run: filteredRun }}
+        contextRun={parseResult.run}
         onSelectPage={(pageNumber) =>
           setParseResult((previous) => ({ ...previous, selectedPage: pageNumber }))
         }
@@ -2151,7 +2178,7 @@ function QualityReviewPage() {
               {(selectedParsedPage?.blocks || []).map((block, index) => (
                 <CanonicalBlockCard
                   block={block}
-                  pageBlocks={selectedParsedPage?.blocks || []}
+                  contextPageBlocks={selectedParsedPage?.blocks || []}
                   pageNumber={(selectedParsedPage?.page_number ?? Number(selectedPage)) || 0}
                   index={index}
                   key={block.block_id || `${selectedPage}-${index}`}

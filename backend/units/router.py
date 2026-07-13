@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from db import get_db
 from models import Unit, CourseMaterial, ParseRun, ParseQualityReport
 from workspace_state import build_material_current_state
-
+from datetime_utils import serialize_utc_datetime
 
 router = APIRouter(prefix="/api/units", tags=["Units"])
 
@@ -16,7 +16,7 @@ def serialize_unit(unit: Unit):
         "title": unit.title,
         "course_code": unit.course_code,
         "status": unit.status,
-        "created_at": unit.created_at.isoformat() if unit.created_at else None,
+        "created_at": serialize_utc_datetime(unit.created_at),
     }
 
 
@@ -31,10 +31,10 @@ def serialize_material(material: CourseMaterial):
         "blob_path": material.blob_path,
         "status": material.status,
         "version": material.version,
-        "created_at": material.created_at.isoformat() if material.created_at else None,
+        "created_at": serialize_utc_datetime(material.created_at),
         "parse_status": material.parse_status,
         "parse_error": material.parse_error,
-        "parsed_at": material.parsed_at.isoformat() if material.parsed_at else None,
+        "parsed_at": serialize_utc_datetime(material.parsed_at),
     }
 
 

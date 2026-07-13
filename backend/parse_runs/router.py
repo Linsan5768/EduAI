@@ -1,6 +1,7 @@
 import uuid
 from pathlib import Path
 from typing import Optional
+from datetime_utils import serialize_utc_datetime
 
 from fastapi import (
     APIRouter,
@@ -77,10 +78,8 @@ def serialize_parse_run(
             )
         ),
         "error": run.error,
-        "created_at": (
-            run.created_at.isoformat()
-            if run.created_at
-            else None
+       "created_at": serialize_utc_datetime(
+            run.created_at
         ),
     }
 
@@ -114,7 +113,7 @@ def serialize_quality_report(report: ParseQualityReport):
         "risk_reasons": report.risk_reasons_json,
         "risk_pages": report_json.get("risk_pages", []) if isinstance(report_json, dict) else [],
         "metrics": report_json.get("metrics", {}) if isinstance(report_json, dict) else {},
-        "created_at": report.created_at.isoformat() if report.created_at else None,
+        "created_at": serialize_utc_datetime(report.created_at),
     }
 
 

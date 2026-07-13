@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: edumap_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: edumap
+      POSTGRES_PASSWORD: edumap_password
+      POSTGRES_DB: edumap_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - edumap_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  edumap_postgres_data:
